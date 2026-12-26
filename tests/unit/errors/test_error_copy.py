@@ -6,7 +6,12 @@ under some definition of "equal" (which may be specific to the error type).
 """
 
 import copy
+import pickle
 
+import pytest
+import requests
+
+from globus_sdk import AuthAPIError, GCSAPIError, GlobusAPIError, SearchAPIError
 from globus_sdk.exc import NetworkError
 from globus_sdk.scopes.consents import ConsentParseError, ConsentTreeConstructionError
 from globus_sdk.token_storage.validating_token_storage import (
@@ -101,4 +106,27 @@ def test_copy_of_consent_tree_construction_error():
     ) == (
         err_copy.message,
         err_copy.consents,
+    )
+
+
+@pytest.mark.parametrize(
+    "error_class", (GlobusAPIError, AuthAPIError, GCSAPIError, SearchAPIError)
+)
+def test_pickle_of_api_error(error_class):
+    response = requests.Response()
+    response.status_code = 400
+    response.headers["Content-Type"] = "application/json"
+    response._content = b'{"code": "Bad", "message": "it broke", "request_id": "abc"}'
+    response.url = "https://example.org/"
+    response.request = requests.Request("POST", response.url).prepare()
+
+    err = error_class(response)
+    err_copy = pickle.loads(pickle.dumps(err))
+    assert type(err_copy) is error_class
+    assert err_copy.args == err.args
+    assert err_copy.raw_json == err.raw_json
+    assert (err_copy.http_status, err_copy.code, err_copy.message) == (
+        400,
+        "Bad",
+        "it broke",
     )
