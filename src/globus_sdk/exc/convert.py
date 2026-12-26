@@ -25,7 +25,7 @@ class NetworkError(GlobusError):
         return self.message
 
     def __reduce__(self) -> tuple[type, tuple[str, Exception]]:
-        return (NetworkError, (self.message, self.underlying_exception))
+        return (type(self), (self.message, self.underlying_exception))
 
 
 class GlobusTimeoutError(NetworkError):

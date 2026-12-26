@@ -77,6 +77,9 @@ class GlobusAPIError(GlobusError):
             )
         super().__init__(*self._get_args())
 
+    def __reduce__(self) -> tuple[type, tuple[requests.Response]]:
+        return (type(self), (self._underlying_response,))
+
     @property
     def message(self) -> str | None:
         """
