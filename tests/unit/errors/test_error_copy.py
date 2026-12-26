@@ -12,7 +12,7 @@ import pytest
 import requests
 
 from globus_sdk import AuthAPIError, GCSAPIError, GlobusAPIError, SearchAPIError
-from globus_sdk.exc import NetworkError
+from globus_sdk.exc import GlobusConnectionTimeoutError, NetworkError
 from globus_sdk.scopes.consents import ConsentParseError, ConsentTreeConstructionError
 from globus_sdk.token_storage.validating_token_storage import (
     ExpiredTokenError,
@@ -27,6 +27,13 @@ def test_copy_of_network_error():
     err_copy = copy.copy(err)
     assert id(err) != id(err_copy)
     assert str(err_copy.underlying_exception) == "kaboom"
+
+
+def test_copy_of_network_error_keeps_its_class():
+    err = GlobusConnectionTimeoutError("too slow", requests.ConnectTimeout("kaboom"))
+    err_copy = copy.copy(err)
+    assert type(err_copy) is GlobusConnectionTimeoutError
+    assert str(err_copy) == "too slow"
 
 
 def test_copy_of_identity_mismatch_error():
